@@ -113,6 +113,9 @@ a { color: var(--accent); }
 .report h3 { color: #24425e; font-size: .9rem; margin-bottom: 3px; }
 .report ul { margin: 0; padding-left: 19px; }
 .report li + li { margin-top: 4px; }
+.hypothesis-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; margin-top: 5px; }
+.hypothesis-comparison > div { border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; }
+.hypothesis-comparison h4 { margin: 0 0 3px; color: #365a83; font-size: .8125rem; }
 .report .change { background: #edf5ff; border: 1px solid #b9d2f2; border-left: 3px solid #3474d6; border-radius: 8px; padding: 10px 12px 11px; }
 .change-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 12px; }
 .change-heading h3 { display: flex; align-items: center; gap: 7px; font-size: 1rem; color: #1c4480; }

@@ -134,3 +134,36 @@ Source clarification for PROMPTS.md, December 3, 2026
 
 
 ```
+
+## December 3, 2026 · GitHub setup · Codex desktop
+
+```text
+push this code to github and create a new repo as well
+```
+
+## December 3, 2026 · Assessment review · Codex desktop
+
+User request reproduced below. The attachment wrapper, local path, and application-form image are omitted.
+
+```text
+We plan to fast track candidates who complete an assignment to build a type of AI-powered application on Cloudflare. An AI-powered application should include the following components:\
+LLM (recommend using Llama 3.3 on Workers AI), or an external LLM of your choice\
+Workflow / coordination (recommend using Workflows, Workers or Durable Objects)\
+User input via chat or voice (recommend using Pages or Realtime)\
+Memory or state\
+Find additional documentation here.\
+Note: AI-assisted coding is encouraged, but you have to submit prompt history.
+
+this is the ai powered application link [https://agents.cloudflare.com/](https://agents.cloudflare.com/) and this is the link in the here text [https://developers.cloudflare.com/agents/](https://developers.cloudflare.com/agents/)
+
+now can you please check whether will i get full points or not?
+
+and i want that this solution should be the best amongst all the solutions people have submitted take as much time as you want do as much testing as you want do as much research as you want i don't care all i want is the full points in this assessment. if there is anything that is not working or should have to be imporved go for it and publish it to the main branch
+```
+
+Follow-up choices
+
+```text
+Make it public for reviewers
+leave cloudfare settings for now just test the solution for now we will do the deployement afterwords
+```

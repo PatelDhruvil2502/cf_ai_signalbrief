@@ -333,8 +333,13 @@ function Workspace({ initial, liveEnabled, home }: {
               <p>Inspect sources as you go, then draft and save a reviewed handoff.</p>
             </div>}
             {state.exchanges.map((exchange) => {
-              const stale = state.revision !== exchange.revision;
               const saved = state.handoffs.find((handoff) => handoff.draftKey === exchange.key);
+              const evidenceChanged = state.revision !== exchange.revision;
+              const baselineChanged = exchange.kind === "draft" && !saved &&
+                exchange.priorVersion !== state.currentHandoffVersion;
+              const stale = evidenceChanged || baselineChanged;
+              const refreshDraft = evidenceChanged ? "Evidence changed. Draft again to review the latest sources."
+                : "A newer handoff was reviewed. Draft again to use it as the baseline.";
               return <div className="exchange" key={exchange.key} ref={exchange.key === last?.key ? latestExchange : null}>
                 <p className="user-message">{exchange.prompt}</p>
                 {exchange.status === "running" && <p className="loading"><LoaderCircle size={17} />Preparing {exchange.kind === "draft" ? "a handoff" : "an answer"}…</p>}
@@ -347,7 +352,8 @@ function Workspace({ initial, liveEnabled, home }: {
                         <RotateCcw size={14} aria-hidden="true" />Retry request
                       </button>}
                     {!guided && <button className="button quiet compact" onClick={() => home()}>Open workspaces</button>}
-                    {stale && <span className="subtle">Start a new request to include the latest evidence.</span>}
+                    {evidenceChanged && <span className="subtle">Start a new request to include the latest evidence.</span>}
+                    {!evidenceChanged && baselineChanged && <span className="subtle">{refreshDraft}</span>}
                   </div>
                 </div>}
                 {exchange.report && <article className="answer">
@@ -358,7 +364,7 @@ function Workspace({ initial, liveEnabled, home }: {
                   </header>
                   <ReportView report={exchange.report} inspect={inspect} priorVersion={exchange.priorVersion} newEvidenceIds={exchange.newEvidenceIds} />
                   {exchange.kind === "draft" && <footer className="draft-footer">
-                    <p>{stale ? "Evidence changed. Draft again to review the latest sources." : "Open the citations and check what the sources support before saving."}</p>
+                    <p>{stale ? refreshDraft : "Open the citations and check what the sources support before saving."}</p>
                     {saved ? <button className="button secondary compact" onClick={() => { setVersion(saved.version); setTab("reviewed"); }}>
                       View reviewed v{saved.version}
                     </button> : <button className="button primary compact" disabled={stale || writing || recovery} onClick={() => void save(exchange)}>

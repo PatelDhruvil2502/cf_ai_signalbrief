@@ -2,7 +2,8 @@
 
 SignalBrief turns timestamped incident observations into a reviewed on-call handoff with clickable evidence and a version history.
 
-**Demo** · [Run locally](#run-locally) · [Revised handoff screenshot](docs/revised-handoff.png)  
+**Reviewer walkthrough** · [Run locally](#run-locally) · [Revised handoff screenshot](docs/revised-handoff.png)
+
 **Submission material** · [Actual prompt history](PROMPTS.md) · [Release verification](docs/VERIFICATION.md) · [Live model evaluation](docs/EVALUATION.md)
 
 ### Two-minute guided walkthrough
@@ -10,10 +11,10 @@ SignalBrief turns timestamped incident observations into a reviewed on-call hand
 1. Open **Try guided sample**, ask **What can we say about the release?**, and open an evidence chip. Press **Escape** to return to the citation.
 2. Choose **Draft handoff** and **Save reviewed handoff**. This saves v1 with evidence E1–E3 at r3.
 3. Choose **Add late evidence**. v1 becomes **Out of date**. Try the follow-up about what changed, or draft v2 directly.
-4. In v2, **What changed** cites E4. Its 5.9% canary and 6.1% control rates weaken the release-only explanation. The cause of the failures remains open, and the Catalog timeouts are an observation.
-5. Save v2, reload, and download its Markdown. The version picker still opens v1.
+4. In the new draft, **What changed** cites E4. Its 5.9% canary and 6.1% control rates weaken the release-only explanation. The cause of the failures remains open, and the Catalog timeouts are an observation.
+5. Save v2 and compare the evidence-linked hypotheses from both reviews in one view. Reload and download v2 as Markdown. The version picker still opens v1.
 
-Works without a Cloudflare account. **Guided fixture** labels the sample's responses and exports. The deployed demo URL and live verification are pending Cloudflare authorization. See the [release record](docs/VERIFICATION.md).
+The guided walkthrough runs without a Cloudflare account. **Guided fixture** labels its responses and exports. The hosted demo and live Workers AI verification are pending deployment. See the [release record](docs/VERIFICATION.md).
 
 ![Reviewed handoff v2 with its E4 citation and the matching trace comparison](docs/revised-handoff.png)
 
@@ -35,11 +36,11 @@ npm run check
 npm test
 npm run build
 npm run deploy:dry
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-The browser suite starts its own offline Worker on port 8787. Stop an existing server on that port before running it, or point it at the running offline server with `SIGNALBRIEF_TEST_URL=http://127.0.0.1:8787`. With desktop Chrome installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` uses it in place of Playwright's Chromium. Run `npm run types` after modifying the production Wrangler bindings.
+The browser suite runs in Chromium, Firefox, and WebKit and starts its own offline Worker on port 8787. Stop an existing server on that port before running it, or point it at a running offline Worker with `SIGNALBRIEF_TEST_URL=http://127.0.0.1:8787`. To run one engine, use `npm run test:browser -- --project=chromium`. With desktop Chrome installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` runs the suite in Chrome. [GitHub Actions](https://github.com/PatelDhruvil2502/cf_ai_signalbrief/actions/workflows/verify.yml) runs the release checks without Cloudflare credentials. Run `npm run types` after modifying the production Wrangler bindings.
 
 ## Cloudflare architecture
 
@@ -61,7 +62,7 @@ flowchart LR
 The [Agents platform overview](https://agents.cloudflare.com/) and [Agents developer docs](https://developers.cloudflare.com/agents/) informed the durable coordination design. The Worker hosts the chat with [Static Assets](https://developers.cloudflare.com/workers/static-assets/binding/), Cloudflare's [recommended starting point for new full-stack apps](https://developers.cloudflare.com/pages/). A compact Vite build and Wrangler serve the same `dist/` in development and deployment. The incident workflow separates evidence, assessments and handoff decisions. [Google SRE incident management](https://sre.google/sre-book/managing-incidents/)
 
 - **LLM** · [worker/inference.ts](worker/inference.ts) and [worker/prompt.ts](worker/prompt.ts) call Workers AI. A completed live answer carries the **Workers AI · Llama 3.3** label. [Model reference](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) · [JSON Mode](https://developers.cloudflare.com/workers-ai/features/json-mode/)
-- **Workflow and coordination** · [worker/workspace.ts](worker/workspace.ts) records a frozen attempt, validates its result, and checks freshness on save. Add E4 while a draft is available and the save becomes unavailable.
+- **Workflow and coordination** · [worker/workspace.ts](worker/workspace.ts) records a frozen attempt, validates its result, and checks both its evidence revision and reviewed baseline on save. Adding E4 or saving another review after drafting makes the earlier draft unsavable.
 - **Chat input** · [web/main.tsx](web/main.tsx) accepts live free-form questions and fixes guided mode to the displayed suggestions. Ask about the release, then inspect E1 with the keyboard.
 - **Memory and state** · [worker/workspace.ts](worker/workspace.ts) persists ordered exchanges, evidence, request state, the selected current review, and prior snapshots in SQLite. Reload to recover v2, and use the version picker to open and export v1. [Cloudflare SQLite storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
 
@@ -87,7 +88,7 @@ To publish the Worker after confirming the destination account and name:
 npm run deploy
 ```
 
-Wrangler publishes `worker/index.ts`, the built `dist/` assets, the two SQLite namespaces, and the Workers AI binding. Use the HTTPS URL printed by Wrangler in a fresh browser. Complete the guided flow and then the [live evaluation](docs/EVALUATION.md) before adding that verified URL to this README and publishing the GitHub repository. The optional assignment field takes that GitHub repository URL.
+Wrangler publishes `worker/index.ts`, the built `dist/` assets, the two SQLite namespaces, and the Workers AI binding. Use the HTTPS URL printed by Wrangler in a fresh browser. Complete the guided flow and the [live evaluation](docs/EVALUATION.md) before adding the verified demo URL to this README. The optional assignment field takes the GitHub repository URL.
 
 Defaults for live inference are 20 accepted provider attempts per UTC day for the deployment and 8 per UTC day for an individual workspace capability. Failed and timed-out provider attempts count. The guided sample consumes no inference budget. The 1,550-output-token limit and call caps limit requests and payload size. Account-level neurons, quotas, and plan costs still apply. Cloudflare may continue processing a request after the app's timeout. [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 

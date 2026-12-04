@@ -29,9 +29,16 @@ function Cited({ claim, inspect }: { claim: Claim; inspect: Inspect }) {
   return <>{claim.text} <span className="citations">{claim.evidenceIds.map((id) => <Citation key={id} id={id} inspect={inspect} />)}</span></>;
 }
 
-export function ReportView({ report, inspect, priorVersion, newEvidenceIds }: {
+function Claims({ claims, inspect }: { claims: Claim[]; inspect: Inspect }) {
+  return <ul>{claims.map((claim, index) => <li key={index}><Cited claim={claim} inspect={inspect} /></li>)}</ul>;
+}
+
+export function ReportView({ report, inspect, priorVersion, newEvidenceIds, comparison }: {
   report: Report; inspect: Inspect; priorVersion: number | null; newEvidenceIds: string[];
+  comparison?: { previous: Handoff; reviewed: number };
 }) {
+  const compareHypotheses = comparison &&
+    (comparison.previous.report.hypotheses.length > 0 || report.hypotheses.length > 0);
   return (
     <div className="report">
       {report.status === "insufficient" && <p className="insufficient">Insufficient evidence for a supported conclusion</p>}
@@ -50,12 +57,26 @@ export function ReportView({ report, inspect, priorVersion, newEvidenceIds }: {
       <section>
         <h3>Observations</h3>
         {report.observations.length
-          ? <ul>{report.observations.map((claim, index) => <li key={index}><Cited claim={claim} inspect={inspect} /></li>)}</ul>
+          ? <Claims claims={report.observations} inspect={inspect} />
           : <p>No supported observations in this answer.</p>}
       </section>
-      {report.hypotheses.length > 0 && <section>
+      {comparison && compareHypotheses ? <section aria-label="Hypothesis comparison">
+        <h3>Compare reviewed hypotheses</h3>
+        <div className="hypothesis-comparison">
+          <div>
+            <h4>Prior assessment · v{comparison.previous.version}</h4>
+            {comparison.previous.report.hypotheses.length
+              ? <Claims claims={comparison.previous.report.hypotheses} inspect={inspect} />
+              : <p>No hypothesis recorded.</p>}
+          </div>
+          <div>
+            <h4>Revised assessment · v{comparison.reviewed}</h4>
+            {report.hypotheses.length ? <Claims claims={report.hypotheses} inspect={inspect} /> : <p>No hypothesis recorded.</p>}
+          </div>
+        </div>
+      </section> : report.hypotheses.length > 0 && <section>
         <h3>Hypotheses</h3>
-        <ul>{report.hypotheses.map((claim, index) => <li key={index}><Cited claim={claim} inspect={inspect} /></li>)}</ul>
+        <Claims claims={report.hypotheses} inspect={inspect} />
       </section>}
       {!report.change && <section>
         <h3>What remains open</h3>
@@ -76,6 +97,7 @@ export function Reviewed({ handoff, versions, select, current, revision, mode, i
   if (!handoff) return <div className="empty"><span className="empty-icon"><History size={23} /></span>
     <h3>No reviewed handoffs yet</h3><p>Draft a handoff, inspect the evidence, then save the reviewed version.</p>
   </div>;
+  const previous = handoff.report.change && versions.find((item) => item.version === handoff.priorVersion);
   return <div className="reviewed">
     <div className="versions" aria-label="Saved versions">
       {versions.map((item) => <button className="version" key={item.version} aria-pressed={item.version === handoff.version}
@@ -101,7 +123,8 @@ export function Reviewed({ handoff, versions, select, current, revision, mode, i
           <Download size={16} aria-hidden="true" />Download Markdown
         </a>
       </div>
-      <ReportView report={handoff.report} inspect={inspect} priorVersion={handoff.priorVersion} newEvidenceIds={handoff.newEvidenceIds} />
+      <ReportView report={handoff.report} inspect={inspect} priorVersion={handoff.priorVersion} newEvidenceIds={handoff.newEvidenceIds}
+        comparison={previous ? { previous, reviewed: handoff.version } : undefined} />
     </article>
   </div>;
 }

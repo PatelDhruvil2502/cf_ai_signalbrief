@@ -154,6 +154,8 @@ test("guided revisions persist across a worker restart and export byte-for-byte"
   const v1text = await (await client.request("guided", "handoffs/1.md")).text();
   assert.equal(v1.currentHandoffVersion, 1);
   assert.deepEqual(await client.read("guided", "save", { epoch: first.epoch, key: first.key }), v1);
+  await code(await client.request("guided", "save", { epoch: spare.epoch, key: spare.key }), 409, "stale_baseline");
+  assert.deepEqual(await client.read("guided", "state"), v1);
   const late = await client.read("guided", "late", { epoch: first.epoch });
   assert.deepEqual(await client.read("guided", "late", { epoch: first.epoch }), late);
   assert.equal(late.evidence.find(({ id }) => id === "E4").source, "Trace comparison");
@@ -169,6 +171,8 @@ test("guided revisions persist across a worker restart and export byte-for-byte"
   assert.match(report.openQuestions[0], /underlying cause is unknown/);
   const v2 = await client.read("guided", "save", { epoch: second.epoch, key: second.key });
   assert.deepEqual(v2.handoffs.at(-1), v1.handoffs[0]);
+  assert.equal(v2.handoffs[0].priorVersion, 1);
+  assert.deepEqual(await client.read("guided", "save", { epoch: first.epoch, key: first.key }), v2);
   const v2res = await client.request("guided", "handoffs/2.md");
   assert.equal(v2res.headers.get("Content-Disposition"), 'attachment; filename="signalbrief-v2.md"');
   const v2text = await v2res.text();
@@ -310,6 +314,25 @@ test("provider failure retains the reviewed handoff and an explicit retry recove
   assert.equal(recovered.exchanges[1].attempts, 4);
   assert.deepEqual(recovered.exchanges[1].report.change.evidenceIds, ["E4"]);
   assert.equal(calls, 5);
+});
+
+test("a failed draft cannot spend another model call against a superseded handoff", async (t) => {
+  let calls = 0;
+  const mf = runtime({ provider: adapter((input) => {
+    if (++calls === 1) return new Response("Provider unavailable", { status: 503 });
+    return good(input);
+  }) });
+  t.after(() => mf.dispose());
+  const client = browser(mf);
+  const sample = await client.read("sample", "init", {});
+  const failed = start(sample);
+  const replacement = start(sample);
+  assert.equal((await client.read("sample", "generate", failed)).exchanges[0].failure, "provider_error");
+  await client.read("sample", "generate", replacement);
+  const saved = await client.read("sample", "save", { epoch: sample.incident.epoch, key: replacement.key });
+  await code(await client.request("sample", "generate", { ...failed, retry: true }), 409, "stale_baseline");
+  assert.deepEqual(await client.read("sample", "state"), saved);
+  assert.equal(calls, 2);
 });
 
 test("usage caps apply before inference, survive reset, and leave guided independent", async (t) => {

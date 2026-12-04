@@ -24,11 +24,16 @@ export function EvidenceDialog({ item, dismiss }: { item: Evidence; dismiss: () 
     dialog.current?.showModal();
     close.current?.focus();
   }, []);
-  return <dialog className="evidence-dialog" ref={dialog} onClose={dismiss} aria-labelledby="citation-title"
-    onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+  function closeEvidence() {
+    dialog.current?.close();
+    dismiss();
+  }
+  return <dialog className="evidence-dialog" ref={dialog} aria-labelledby="citation-title"
+    onCancel={(event) => { event.preventDefault(); closeEvidence(); }}
+    onClick={(event) => { if (event.target === event.currentTarget) closeEvidence(); }}>
     <div className="dialog-inner">
       <header><h2 id="citation-title">Evidence {item.id}</h2>
-        <button className="icon-button" aria-label="Close evidence" ref={close} onClick={() => dialog.current?.close()}>
+        <button className="icon-button" aria-label="Close evidence" ref={close} onClick={closeEvidence}>
           <X size={20} aria-hidden="true" />
         </button>
       </header>

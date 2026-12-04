@@ -38,14 +38,20 @@ for (const viewport of [{ width: 1440, height: 1070 }, { width: 390, height: 844
     await expect(citation).toBeFocused();
 
     await page.getByRole("button", { name: "Draft handoff", exact: true }).click();
-    await page.getByRole("button", { name: "Save reviewed handoff" }).click();
-    await expect(page.getByRole("heading", { name: "Reviewed handoff v1" })).toBeVisible();
-    await page.getByRole("button", { name: "Draft handoff", exact: true }).click();
     await expect(page.getByRole("button", { name: "Save reviewed handoff" })).toBeEnabled();
+    await page.getByRole("button", { name: "Draft handoff", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save reviewed handoff" })).toHaveCount(2);
+    await page.getByRole("button", { name: "Save reviewed handoff" }).first().click();
+    await expect(page.getByRole("heading", { name: "Reviewed handoff v1" })).toBeVisible();
+    await page.getByRole("button", { name: "Conversation" }).click();
+    await expect(page.getByText("A newer handoff was reviewed. Draft again to use it as the baseline.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save reviewed handoff" })).toBeDisabled();
+    await page.getByRole("button", { name: "Draft handoff", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save reviewed handoff" }).last()).toBeEnabled();
 
     await page.getByRole("button", { name: "Add late evidence" }).click();
     await expect(page.getByText("4 sources · Evidence r4")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save reviewed handoff" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save reviewed handoff" }).last()).toBeDisabled();
     await expect(page.getByText("Evidence changed. Draft again to review the latest sources.").last()).toBeVisible();
     await page.getByRole("button", { name: prompts.followUp }).click();
     await expect(page.getByText("The initial timing made the release worth investigating.")).toBeVisible();
@@ -68,6 +74,14 @@ for (const viewport of [{ width: 1440, height: 1070 }, { width: 390, height: 844
     const report = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Reviewed handoff v2" }) });
     await expect(report.getByText(/version comparison weakens the release-only explanation/)).toBeVisible();
     await expect(report.getByText(/underlying cause is unknown/)).toBeVisible();
+    const comparison = report.getByRole("region", { name: "Hypothesis comparison" });
+    await expect(comparison.getByText(/Release causality is still open/)).toBeVisible();
+    await expect(comparison.getByRole("heading", { name: "Revised assessment · v2" })).toBeVisible();
+    const baselineCitation = comparison.getByRole("button", { name: "Inspect evidence E1" });
+    await baselineCitation.click();
+    await expect(page.getByRole("dialog", { name: "Evidence E1" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(baselineCitation).toBeFocused();
     const evidence = report.getByRole("button", { name: "Inspect evidence E4" }).first();
     await evidence.focus();
     await page.keyboard.press("Enter");
@@ -84,13 +98,13 @@ for (const viewport of [{ width: 1440, height: 1070 }, { width: 390, height: 844
       expect(response.headers()["content-type"]).toContain("application/json");
     }
 
-    if (viewport.width === 1440 && process.env.SIGNALBRIEF_CAPTURE === "1") {
+    if (viewport.width === 1440 && browser.browserType().name() === "chromium" && process.env.SIGNALBRIEF_CAPTURE === "1") {
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: "docs/revised-handoff.png", animations: "disabled" });
+      await page.screenshot({ path: "docs/revised-handoff.png", animations: "disabled", fullPage: true });
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(2);
     const sha256 = createHash("sha256").update(second).digest("hex");
-    console.log(`${viewport.width}px, Chromium ${browser.version()}: ${seconds}s through reload, export and citation; SHA-256 ${sha256}`);
+    console.log(`${viewport.width}px, ${browser.browserType().name()} ${browser.version()}: ${seconds}s through reload, export and citation; SHA-256 ${sha256}`);
   });
 }
 

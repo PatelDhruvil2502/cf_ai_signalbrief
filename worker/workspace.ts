@@ -210,6 +210,9 @@ export class Workspace extends DurableObject<RuntimeEnv> {
         if (snapshot.revision !== incident.revision) {
           throw new ApiError(409, "stale_request", "Evidence changed. Start a new request to include it.");
         }
+        if (existing.kind === "draft" && (snapshot.previousHandoff?.version ?? null) !== incident.current_version) {
+          throw new ApiError(409, "stale_baseline", "A newer handoff was reviewed. Draft again to use it as the baseline.");
+        }
         this.sql.exec(`
           UPDATE exchanges SET status = 'running', token = ?, deadline = ?, failure = NULL, attempts = attempts + 1
           WHERE key = ?
@@ -321,11 +324,15 @@ export class Workspace extends DurableObject<RuntimeEnv> {
       if (input.revision !== incident.revision) {
         throw new ApiError(409, "stale_draft", "Evidence changed. Draft a current handoff before saving.");
       }
+      const priorVersion = input.previousHandoff?.version ?? null;
+      if (priorVersion !== incident.current_version) {
+        throw new ApiError(409, "stale_baseline", "A newer handoff was reviewed. Draft again to use it as the baseline.");
+      }
       const version = (incident.current_version ?? 0) + 1;
       const snapshot: Handoff = {
         version, draftKey: key, title: incident.title, savedAt: new Date().toISOString(), revision: input.revision,
         provenance: incident.mode === "guided" ? "guided" : "live", report: JSON.parse(draft.result) as Report,
-        priorVersion: input.previousHandoff?.version ?? null, newEvidenceIds: input.newEvidenceIds, evidence: input.evidence,
+        priorVersion, newEvidenceIds: input.newEvidenceIds, evidence: input.evidence,
       };
       this.sql.exec("INSERT INTO handoffs VALUES (?, ?, ?)", version, key, JSON.stringify(snapshot));
       this.sql.exec("UPDATE incident SET current_version = ?", version);
