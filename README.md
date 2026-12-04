@@ -42,6 +42,8 @@ npm run test:browser
 
 The browser suite runs in Chromium, Firefox, and WebKit and starts its own offline Worker on port 8787. Stop an existing server on that port before running it, or point it at a running offline Worker with `SIGNALBRIEF_TEST_URL=http://127.0.0.1:8787`. To run one engine, use `npm run test:browser -- --project=chromium`. With desktop Chrome installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` runs the suite in Chrome. [GitHub Actions](https://github.com/PatelDhruvil2502/cf_ai_signalbrief/actions/workflows/verify.yml) runs the release checks without Cloudflare credentials. Run `npm run types` after modifying the production Wrangler bindings.
 
+If Firefox reports **Could not find profile folder** on macOS 27, use an isolated browser profile or the Linux CI run. [Test environment and workaround](docs/VERIFICATION.md#reviewer-walkthrough-and-durable-state)
+
 ## Cloudflare architecture
 
 ```mermaid
